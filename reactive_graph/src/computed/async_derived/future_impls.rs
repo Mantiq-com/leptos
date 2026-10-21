@@ -152,6 +152,12 @@ where
         pin_mut!(value);
         match value.poll(cx) {
             Poll::Pending => Poll::Pending,
+            // a cancelled task stops loading without a value; wait for one written later.
+            // The read guard keeps a writer out until the waker is registered.
+            Poll::Ready(guard) if guard.as_ref().is_none() => {
+                self.wakers.write().or_poisoned().push(waker.clone());
+                Poll::Pending
+            }
             Poll::Ready(guard) => Poll::Ready(guard.as_ref().unwrap().clone()),
         }
     }
@@ -220,6 +226,12 @@ where
         pin_mut!(value);
         match value.poll(cx) {
             Poll::Pending => Poll::Pending,
+            // a cancelled task stops loading without a value; wait for one written later.
+            // The read guard keeps a writer out until the waker is registered.
+            Poll::Ready(guard) if guard.as_ref().is_none() => {
+                self.wakers.write().or_poisoned().push(waker.clone());
+                Poll::Pending
+            }
             Poll::Ready(guard) => Poll::Ready(ReadGuard::new(
                 Mapped::new_with_guard(AsyncPlain { guard }, |guard| {
                     guard.as_ref().unwrap()
