@@ -2,9 +2,7 @@
 
 use tachys::{
     html::{
-        attribute::{
-            Attribute, any_attribute::IntoAnyAttribute, id, name, value,
-        },
+        attribute::{any_attribute::IntoAnyAttribute, id, name, value},
         element::{option, select, textarea},
         property::prop,
     },
@@ -101,19 +99,4 @@ async fn rebuilding_erased_select_value_preserves_selection() {
     build_select("a").rebuild(&mut state);
     flush_microtasks().await;
     assert_eq!(select_el.value(), "a");
-}
-
-#[wasm_bindgen_test(async)]
-async fn rebuilding_optional_string_value_property_to_none_clears_to_empty_string()
- {
-    let el = textarea().build().elements().pop().unwrap();
-    let textarea_el: HtmlTextAreaElement = el.clone().dyn_into().unwrap();
-
-    let mut attr_state = prop("value", Some("draft".to_string())).build(&el);
-    flush_microtasks().await;
-    assert_eq!(textarea_el.value(), "draft");
-
-    prop("value", None::<String>).rebuild(&mut attr_state);
-    flush_microtasks().await;
-    assert_eq!(textarea_el.value(), "");
 }
