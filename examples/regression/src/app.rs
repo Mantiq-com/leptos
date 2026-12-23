@@ -17,7 +17,6 @@ use crate::issue_4992::Routes4992;
 use crate::issue_5000::Routes5000;
 use crate::issue_5052::Routes5052;
 use crate::issue_5054::Routes5054;
-use crate::keyed_lists::RoutesKeyedLists;
 use crate::pr_4015::Routes4015;
 use crate::pr_4091::Routes4091;
 use crate::pr_4861::Routes4861;
@@ -28,6 +27,7 @@ use crate::pr_5036::Routes5036;
 use crate::pr_5042::Routes5042;
 use crate::pr_5060::Routes5060;
 use crate::pr_5072::Routes5072;
+use crate::pr_5086::Routes5086;
 use leptos::prelude::*;
 use leptos_meta::MetaTags;
 use leptos_meta::*;
@@ -96,7 +96,7 @@ pub fn App() -> impl IntoView {
                     <Routes5054/>
                     <Routes5060/>
                     <Routes5072/>
-                    <RoutesKeyedLists/>
+                    <Routes5086/>
                 </Routes>
             </main>
         </Router>
@@ -149,7 +149,7 @@ fn HomePage() -> impl IntoView {
                 <li><a href="/5060/flat">"5060-flat"</a></li>
                 <li><a href="/5060/recreated/1/posts">"5060-recreated"</a></li>
                 <li><a href="/5072/1/posts">"5072"</a></li>
-                <li><a href="/keyed-lists">"keyed-lists"</a></li>
+                <li><a href="/5086">"5086"</a></li>
             </ul>
         </nav>
     }
