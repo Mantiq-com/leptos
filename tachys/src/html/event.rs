@@ -127,6 +127,12 @@ where
     E::EventType: 'static,
     E::EventType: From<crate::renderer::types::Event>,
 {
+    // the server never calls the callback, and boxing it generates its code
+    #[cfg(feature = "ssr")]
+    let cb = {
+        _ = cb;
+        std::mem::drop
+    };
     on_erased(event, Box::new(cb))
 }
 
@@ -163,13 +169,20 @@ where
     E::EventType: 'static,
     E::EventType: From<crate::renderer::types::Event>,
 {
+    let cb = move |ev: E::EventType| cb(ev.into());
+    // as in `on`
+    #[cfg(feature = "ssr")]
+    let cb = {
+        _ = cb;
+        std::mem::drop
+    };
     #[cfg(erase_components)]
     {
-        on_erased(event, Box::new(move |ev: E::EventType| cb(ev.into())))
+        on_erased(event, Box::new(cb))
     }
     #[cfg(not(erase_components))]
     {
-        on(event, Box::new(move |ev: E::EventType| cb(ev.into())))
+        on(event, Box::new(cb))
     }
 }
 

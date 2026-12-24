@@ -2,7 +2,7 @@ use super::{Attribute, NextAttribute};
 use crate::{
     erased::{Erased, ErasedLocal},
     html::attribute::NamedAttributeKey,
-    renderer::{Rndr, dom::Element},
+    renderer::{NATIVE_SERVER, Rndr, dom::Element},
 };
 use std::{any::TypeId, fmt::Debug, mem};
 #[cfg(feature = "ssr")]
@@ -88,6 +88,12 @@ where
             value: Erased,
             el: crate::renderer::types::Element,
         ) -> AnyAttributeState {
+            if NATIVE_SERVER {
+                panic!(
+                    "You are trying to build AnyAttribute in a native build \
+                     with the `ssr` feature enabled."
+                );
+            }
             AnyAttributeState {
                 type_id: TypeId::of::<T>(),
                 keys: value.get_ref::<T>().keys(),
@@ -130,6 +136,12 @@ where
             value: Erased,
             state: &mut AnyAttributeState,
         ) {
+            if NATIVE_SERVER {
+                panic!(
+                    "You are trying to rebuild AnyAttribute in a native build \
+                     with the `ssr` feature enabled."
+                );
+            }
             let value = value.into_inner::<T>();
             let state = state.state.get_mut::<T::State>();
             value.rebuild(state);
