@@ -15,10 +15,10 @@ use any_spawner::Executor;
 use futures::{FutureExt, channel::oneshot, select};
 use send_wrapper::SendWrapper;
 use std::{
-    future::Future,
+    future::{Future, pending},
     ops::{Deref, DerefMut},
     panic::Location,
-    pin::Pin,
+    pin::{Pin, pin},
     sync::Arc,
 };
 
@@ -255,6 +255,13 @@ impl ActionAbortHandle {
     }
 }
 
+/// Resolves when [`ActionAbortHandle::abort`] is called, and never if the handle is dropped.
+async fn wait_for_abort(abort_rx: oneshot::Receiver<()>) {
+    if abort_rx.await.is_err() {
+        pending::<()>().await;
+    }
+}
+
 impl<I, O> ArcAction<I, O>
 where
     I: Send + Sync + 'static,
@@ -263,7 +270,7 @@ where
     /// Calls the `async` function with a reference to the input type as its argument.
     #[track_caller]
     pub fn dispatch(&self, input: I) -> ActionAbortHandle {
-        let (abort_tx, mut abort_rx) = oneshot::channel();
+        let (abort_tx, abort_rx) = oneshot::channel();
         if !is_suppressing_resource_load() {
             let mut fut = (self.action_fn)(&input).fuse();
 
@@ -283,9 +290,10 @@ where
                 let value = self.value.clone();
                 let in_flight = self.in_flight.clone();
                 async move {
+                    let mut aborted = pin!(wait_for_abort(abort_rx).fuse());
                     select! {
                         // if the abort message has been sent, bail and do nothing
-                        _ = abort_rx => {
+                        _ = aborted => {
                             in_flight.update(|n| *n = n.saturating_sub(1));
                         },
                         // otherwise, update the value
@@ -318,7 +326,7 @@ where
     /// ensuring that it is spawned on the current thread.
     #[track_caller]
     pub fn dispatch_local(&self, input: I) -> ActionAbortHandle {
-        let (abort_tx, mut abort_rx) = oneshot::channel();
+        let (abort_tx, abort_rx) = oneshot::channel();
         if !is_suppressing_resource_load() {
             let mut fut = (self.action_fn)(&input).fuse();
 
@@ -338,9 +346,10 @@ where
                 let dispatched = self.dispatched.clone();
                 let in_flight = self.in_flight.clone();
                 async move {
+                    let mut aborted = pin!(wait_for_abort(abort_rx).fuse());
                     select! {
                         // if the abort message has been sent, bail and do nothing
-                        _ = abort_rx => {
+                        _ = aborted => {
                             in_flight.update(|n| *n = n.saturating_sub(1));
                         },
                         // otherwise, update the value
